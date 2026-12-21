@@ -364,7 +364,12 @@ class device_config(dev_config_base):
             gate = None #self.devices[gate_tpl[0]][gate_tpl[1]]
             d = E712ControlWidget(dct["dcs_nm"]) #, counter=cntr, gate=gate)
         elif dct["class"] == "SIS3820ScalarDevice":
-            d = SIS3820ScalarDevice(dct["dcs_nm"], name=dct["name"])
+            if dct["dcs_nm"].startswith("SIMM_"):
+                from bcm.devices.ophyd.sim_sis3820_scalar import SimSIS3820ScalarDevice
+
+                d = SimSIS3820ScalarDevice(dct["dcs_nm"], name=dct["name"])
+            else:
+                d = SIS3820ScalarDevice(dct["dcs_nm"], name=dct["name"])
         elif dct["class"] == "SIS3820ScalarDevice_CHANNEL":
             """
                 "name": "DNM_DEFAULT_COUNTER",

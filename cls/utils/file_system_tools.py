@@ -6,7 +6,6 @@ Created on May 6, 2016
 import os
 import re
 import datetime
-import string
 
 from cls.types.stxmTypes import PLACEHOLDER_FILENAME
 
@@ -54,6 +53,7 @@ def is_stack_dir(data_dir):
 def split_data_dir(data_dir):
     if data_dir == None:
         return
+    data_dir = os.fspath(data_dir)
     if data_dir.find("/") > -1:
         data_dir = data_dir.replace("/", "\\")
 
@@ -84,40 +84,21 @@ def hasNumbers(inputString):
 
 
 def skip_non_standard_dirs(dirs, prefix_char=None):
-    """
-    this function used to accept a single prefix character but in order to add support for other DCS servers and diff
-    bl configurations this func has been modified to accept any alphabetical character as a prefix
-    """
-    dirs_with_prefix = []
-    # Use string.ascii_uppercase for all uppercase alphabet letters
-    prefix_chars = string.ascii_uppercase
-    f = lambda x: (x[0] in prefix_chars)
+    """Keep names consisting of an uppercase letter and nine ASCII digits.
 
-    valid_ = list(map(f, dirs))
-    for i in range(len(dirs)):
-        if valid_[i]:
-            dirs_with_prefix.append(dirs[i])
-    n_dirs = []
-    for dir in dirs_with_prefix:
-        if dir.find(" ") > -1:
-            pass
-        elif hasNumbers(dir):
-            n_dirs.append(dir)
-        else:
-            pass
-    return n_dirs
+    The prefix_char argument is retained for compatibility; all uppercase
+    prefixes are accepted.
+    """
+    return [name for name in dirs if re.fullmatch(r"[A-Z][0-9]{9}", name)]
 
 
 def get_next_dir_in_seq_num(path, prefix_char="C", extension="hdf5"):
 
     if os.path.isdir(path):
-        _dirs = sorted(next(os.walk(path))[1])
+        _dirs = next(os.walk(path))[1]
         _dirs = skip_non_standard_dirs(_dirs, prefix_char=prefix_char)
         if len(_dirs) > 0:
-            #remove the prefix char whatever it is
-            seq_num_str = _dirs[-1][1:]
-            seq_num = int(seq_num_str) + 1
-            return seq_num
+            return max(int(name[1:]) for name in _dirs) + 1
         else:
             # return(generate_new_seq_num(path, prefix_char, extension))
             return 0
@@ -157,21 +138,26 @@ def get_latest_file_num_in_dir(path, prefix_char="C", extension="hdf5"):
         return generate_new_seq_num(path, prefix_char)
 
 
-def get_next_file_num_in_seq(path, prefix_char="A", extension="hdf5"):
-    file_pattern = re.compile(rf"{prefix_char}(\d+)\.{extension}$")
-    dir_pattern = re.compile(rf"{prefix_char}(\d+)$")
+def get_next_file_num_in_seq(path, prefix_char="A", extension="hdf5", thumb_ext=None):
+    """Propose the next number, accounting for existing output paths.
+
+    This does not reserve the name against concurrent callers.
+    """
+    prefix = re.escape(prefix_char)
+    data_ext = re.escape(extension)
+    suffixes = [rf"\.{data_ext}(?:\.(?:tmp|final|idx|err))?"]
+    if thumb_ext:
+        suffixes.append(rf"\.{re.escape(thumb_ext)}")
+    entry_pattern = re.compile(rf"{prefix}([0-9]+)(?:{'|'.join(suffixes)})?")
     used_nums = set()
 
     if not os.path.isdir(path):
         raise FileNotFoundError(f"Directory `{path}` does not exist.")
 
     for entry in os.listdir(path):
-        file_match = file_pattern.match(entry)
-        dir_match = dir_pattern.match(entry)
-        if file_match:
-            used_nums.add(int(file_match.group(1)))
-        elif dir_match and os.path.isdir(os.path.join(path, entry)):
-            used_nums.add(int(dir_match.group(1)))
+        match = entry_pattern.fullmatch(entry)
+        if match:
+            used_nums.add(int(match.group(1)))
 
     if not used_nums:
         # Directory is empty, use today's date and 000
@@ -179,21 +165,13 @@ def get_next_file_num_in_seq(path, prefix_char="A", extension="hdf5"):
         next_num = int(today.strftime("%y%m%d") + "000")
     else:
         next_num = max(used_nums) + 1
-        while next_num in used_nums:
-            next_num += 1
 
     return next_num
 
 
 def get_next_dir_in_seq(path, prefix_char="C"):
     if os.path.isdir(path):
-        _dirs = sorted(next(os.walk(path))[1])
-        if len(_dirs) > 0:
-            seq_num_str = _dirs[-1].replace(prefix_char, "")
-            seq_num = int(seq_num_str) + 1
-            return prefix_char + str(seq_num)
-        else:
-            return generate_new_seq_name(path, prefix_char)
+        return prefix_char + str(get_next_seq_num(path, prefix_char))
     return generate_new_seq_name(path, prefix_char)
 
 
@@ -281,12 +259,12 @@ def generate_new_seq_name(path, prefix_char="C", extension="hdf5"):
         return None
 
 
-def get_next_seq_num(path, prefix_char="C", extension="hdf5"):
+def get_next_seq_num(path, prefix_char="C", extension="hdf5", thumb_ext=None):
     """
     main function to get next file or directory sequence number
     """
     dir_num = get_next_dir_in_seq_num(path, prefix_char, extension)
-    file_num = get_next_file_num_in_seq(path, prefix_char)
+    file_num = get_next_file_num_in_seq(path, prefix_char, extension, thumb_ext)
     if file_num > dir_num:
         return file_num
     else:
@@ -323,8 +301,15 @@ def get_directory_number(path, prefix_char="C"):
 def get_next_stack_thumbnail_seq_name(path, prefix_char="C", extension="jpg"):
     if os.path.isdir(path):
         dir_num = get_directory_number(path, prefix_char)
-        num_jpgs = len(get_filenames_in_dir(path, extension))
-        thumb_name = prefix_char + str(dir_num) + "_%03d" % num_jpgs
+        prefix = prefix_char + str(dir_num)
+        pattern = re.compile(rf"{re.escape(prefix)}_([0-9]+)\.{re.escape(extension)}")
+        used_nums = [
+            int(match.group(1))
+            for entry in os.listdir(path)
+            if (match := pattern.fullmatch(entry))
+        ]
+        next_num = max(used_nums, default=-1) + 1
+        thumb_name = prefix + "_%03d" % next_num
         return thumb_name
     else:
         return None
@@ -365,6 +350,7 @@ def master_get_seq_names(
     master_get_seq_names: call this function to get a dict of what the next set of file and directory names should be, if the path given is a stack directory destination
     then the stack_dir flag must be set to True, else False.
     With a single call to this function a single or set of desired thumbnail and data file names can be generated.
+    Names are proposed, not reserved; concurrent callers can receive the same names.
 
     :param path: This is the path to the directory that the data will end up in
     :type path: string
@@ -435,7 +421,7 @@ def master_get_seq_names(
 
     if os.path.isdir(data_dir):
         next_seq_num = get_next_seq_num(
-            data_dir, prefix_char=prefix_char, extension=dat_ext
+            data_dir, prefix_char=prefix_char, extension=dat_ext, thumb_ext=thumb_ext
         )
         # if(is_stack_dir(path)):
         if stack_dir:
@@ -516,6 +502,7 @@ def master_get_seq_names(
                 ):
                     n_dct[i] = dct.copy()
                     n_dct[i]["prefix"] = prefix_char + str(j)
+                    n_dct[i]["stack_dir"] = os.path.join(data_dir, prefix_char + str(j))
                     n_dct[i]["thumb_name"] = prefix_char + str(j)
                     n_dct[i]["data_name"] = "%s.%s" % (prefix_char + str(j), dat_ext)
                     n_dct[i]["stack_flbl"] = "%s.%s img/%d" % (

@@ -68,7 +68,7 @@ nest-asyncio==1.6.0
 networkx==3.3
 NeXpy==1.0.4
 nexusformat==1.0.2
-numcodecs==0.12.1
+numcodecs==0.15.2
 numpy==2.4.6
 opencv-python==4.9.0.80
 ophyd==1.9.0

@@ -1862,6 +1862,10 @@ class ScanParamWidget(QtWidgets.QFrame):
             self.horizSelBtn.setEnabled(False)
             self.arbSelBtn.setEnabled(False)
 
+    def on_focus_line_selection_finished(self):
+        self.horizSelBtn.setChecked(False)
+        self.arbSelBtn.setChecked(False)
+
     def on_horiz_line_sel_btn(self, chkd):
         """
         when pressed this activates the clsHLineSegmentTool in the plotter
@@ -1869,10 +1873,14 @@ class ScanParamWidget(QtWidgets.QFrame):
         clsHLineSegmentTool this allows the user to select an horizontal line for the focus scan
         the line can be deleted when it is selected if the Delete key is pressed.
         """
-        if not self.is_focus_image() and not self.is_line_spec_image():
+        if self.horizSelBtn.isCheckable() and not chkd:
+            self._parent.activate_horiz_line_sel_tool(False)
+        elif not self.is_focus_image() and not self.is_line_spec_image():
             self.enable_line_select_btns(True)
+            self.arbSelBtn.setChecked(False)
             self._parent.activate_horiz_line_sel_tool(True)
         else:
+            self.horizSelBtn.setChecked(False)
             self.enable_line_select_btns(False)
 
     def on_arbitrary_line_sel_btn(self, chkd):
@@ -1882,10 +1890,14 @@ class ScanParamWidget(QtWidgets.QFrame):
         clsSegmentTool, this allows the user to select an arbitrary line for the focus scan
         the line can be deleted when it is selected if the Delete key is pressed.
         """
-        if not self.is_focus_image() and not self.is_line_spec_image():
+        if self.arbSelBtn.isCheckable() and not chkd:
+            self._parent.activate_arbitrary_line_sel_tool(False)
+        elif not self.is_focus_image() and not self.is_line_spec_image():
             self.enable_line_select_btns(True)
+            self.horizSelBtn.setChecked(False)
             self._parent.activate_arbitrary_line_sel_tool(True)
         else:
+            self.arbSelBtn.setChecked(False)
             self.enable_line_select_btns(False)
 
     def on_point_sel_btn(self, chkd):

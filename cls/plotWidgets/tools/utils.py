@@ -1,4 +1,16 @@
 from plotpy.plot.manager import PlotManager
+from plotpy.interfaces import IShapeItemType
+
+from cls.plotWidgets.tools.beamspotShape import BeamSpotShape
+
+
+def has_non_beam_spot_shapes(plot):
+    return any(
+        not isinstance(item, BeamSpotShape)
+        for item in plot.get_items(item_type=IShapeItemType)
+    )
+
+
 def get_parent_who_has_attr(manager, func_nm):
     '''
     keeping looking up the parent chain until the one that contains the desired function is found

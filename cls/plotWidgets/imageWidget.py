@@ -318,6 +318,7 @@ class ImageWidgetPlot(PlotDialog):
     dropped = QtCore.pyqtSignal(QtCore.QMimeData)
     new_beam_position = QtCore.pyqtSignal(float, float)
     new_selected_position = QtCore.pyqtSignal(float, float)
+    line_selection_finished = pyqtSignal()
 
     def __init__(
         self,
@@ -1277,7 +1278,7 @@ class ImageWidgetPlot(PlotDialog):
         if chkd:
             self.activate_tool("clsHorizSelectPositionTool")
         else:
-            self.deactivate_tool("clsHorizSelectPositionTool")
+            self.deactivate_tool_and_restore_default("clsHorizSelectPositionTool")
 
     def activate_sel_center_pos_tool(self, chkd):
         if chkd:
@@ -1291,13 +1292,20 @@ class ImageWidgetPlot(PlotDialog):
         if chkd:
             self.activate_tool("clsHLineSegmentTool")
         else:
-            self.deactivate_tool("clsHLineSegmentTool")
+            self.deactivate_tool_and_restore_default("clsHLineSegmentTool")
 
     def activate_arbitrary_line_sel_tool(self, chkd):
         if chkd:
             self.activate_tool("clsSegmentTool")
         else:
-            self.deactivate_tool("clsSegmentTool")
+            self.deactivate_tool_and_restore_default("clsSegmentTool")
+
+    def deactivate_tool_and_restore_default(self, toolstr):
+        tool = self.toolclasses_to_dct().get(toolstr)
+        was_active = tool is not None and self.plot.manager.get_active_tool() is tool
+        self.deactivate_tool(toolstr)
+        if was_active:
+            self.get_default_tool().activate()
 
     def activate_point_sel_tool(self, chkd):
         if chkd:
@@ -2631,6 +2639,7 @@ class ImageWidgetPlot(PlotDialog):
                 self.enable_tools_by_shape_type(AnnotatedSegment, False)
             else:
                 self.enable_tools_by_shape_type(AnnotatedSegment, True)
+        self.line_selection_finished.emit()
 
     def setuppoint(self, point):
         """

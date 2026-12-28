@@ -5,23 +5,18 @@ Created on Sept 18, 2017
 """
 import os
 
-from PyQt5 import QtCore, QtWidgets, Qt, QtGui
+from PyQt5 import QtCore
 from plotpy.tools import *
 from qtpy import QtCore as QC
-#CursorShape = type(QC.Qt.CursorShape.ArrowCursor)
 
-
-from cls.plotWidgets.tools.utils import get_parent_who_has_attr, get_widget_with_objectname
 from cls.plotWidgets.config import _
 
 _dir = os.path.dirname(os.path.abspath(__file__))
-
 
 class StxmControlBeamTool(SelectPointTool):
     changed = QtCore.pyqtSignal(object)
 
     TITLE = _("Drag beam to new location")
-    # ICON = "point_selection.png"
     MARKER_STYLE_SECT = "plot"
     MARKER_STYLE_KEY = "marker/curve"
     CURSOR = QC.Qt.CursorShape.PointingHandCursor
@@ -42,33 +37,16 @@ class StxmControlBeamTool(SelectPointTool):
             switch_to_default_tool=True,
         )
 
-        # assert icon in ("reuse", "create")
         self.action.setCheckable(True)
         self.action.setChecked(False)
         self._my_checked_state = False
-        # self.SIG_TOOL_JOB_FINISHED.connect(self.on_job_finished)
-        # self.SIG_VALIDATE_TOOL.connect(self.on_validate_tool)
+        self.action.toggled.connect(self.on_action_toggled)
 
     def set_enabled(self, en):
         self.action.setEnabled(en)
 
-    def activate_command(self, plot, checked):
-        """Activate tool"""
-        # self.changed.emit(checked)
-        pass
-
-    def interactive_triggered(self, action):
-        """override this function otherwise
-        the activate() gets called twice per click"""
-        # if action is self.action:
-        #     self.activate()
-        # else:
-        #     self.deactivate()
-        pass
-
     def activate(self):
         """Activate tool"""
-        # if(self.action.isChecked()):
         if self._my_checked_state:
             self.deactivate()
             return
@@ -84,12 +62,21 @@ class StxmControlBeamTool(SelectPointTool):
 
     def deactivate(self):
         """Deactivate tool"""
-        self.action.setChecked(False)
-        # self.show_title.emit(False, self)
+        if self.action.isChecked():
+            self.action.setChecked(False)
+        else:
+            self.on_action_toggled(False)
+        if self.manager.get_active_tool() is self:
+            self.manager.activate_default_tool()
+
+    def on_action_toggled(self, checked):
+        if checked:
+            return
         if self.marker is not None:
             self.marker.setVisible(False)
-        # let the parent know that we are
-        self.manager.activate_default_tool()
+            plot = self.marker.plot()
+            if plot is not None:
+                plot.replot()
         self._my_checked_state = False
 
     def move(self, filter, event):

@@ -10,11 +10,9 @@ from PyQt5 import QtGui, QtWidgets
 from PyQt5.QtCore import pyqtSignal
 
 from plotpy.tools import *
-from plotpy.interfaces import IShapeItemType
-
 from cls.plotWidgets.config import _
 from cls.plotWidgets.tools.annotatedHorizontalSegment import AnnotatedHorizontalSegment
-from cls.plotWidgets.tools.utils import get_parent_who_has_attr, get_widget_with_objectname
+from cls.plotWidgets.tools.utils import get_parent_who_has_attr, get_widget_with_objectname, has_non_beam_spot_shapes
 from cls.utils.roi_utils import get_unique_roi_id
 from cls.types.stxmTypes import spatial_type_prefix
 
@@ -54,13 +52,11 @@ class clsHLineSegmentTool(AnnotatedSegmentTool):
 
     def activate(self):
         """Activate tool"""
-        current_shape_items = self.manager.get_main().get_plot().get_items(item_type=IShapeItemType)
-        if self.manager.get_main().parent().multi_region_enabled:
+        main = self.manager.get_main()
+        if main.parent().multi_region_enabled or not has_non_beam_spot_shapes(main.get_plot()):
             self.do_activate()
-        elif len(current_shape_items) > 0:
+        else:
             self.deactivate()
-        elif len(current_shape_items) == 0:
-            self.do_activate()
 
     def do_activate(self):
         """

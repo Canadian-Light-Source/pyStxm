@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>531</width>
-    <height>572</height>
+    <height>611</height>
    </rect>
   </property>
   <property name="font">
@@ -211,7 +211,7 @@
               <string>Select Horizontal Line</string>
              </property>
              <property name="checkable">
-              <bool>false</bool>
+              <bool>true</bool>
              </property>
             </widget>
            </item>
@@ -221,7 +221,7 @@
               <string>Select Arbitrary Line</string>
              </property>
              <property name="checkable">
-              <bool>false</bool>
+              <bool>true</bool>
              </property>
             </widget>
            </item>

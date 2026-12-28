@@ -8,10 +8,8 @@ from PyQt5 import QtWidgets
 
 from plotpy.tools import *
 from plotpy.items.annotation import AnnotatedSegment
-from plotpy.interfaces import IShapeItemType
-
 from cls.plotWidgets.config import _
-from cls.plotWidgets.tools.utils import get_parent_who_has_attr, get_widget_with_objectname
+from cls.plotWidgets.tools.utils import get_parent_who_has_attr, get_widget_with_objectname, has_non_beam_spot_shapes
 from cls.types.stxmTypes import spatial_type_prefix
 from cls.utils.roi_utils import get_unique_roi_id
 
@@ -50,13 +48,11 @@ class clsSegmentTool(AnnotatedSegmentTool):
 
     def activate(self, checked=True):
         """Activate tool"""
-        current_shape_items = self.manager.get_main().get_plot().get_items(item_type=IShapeItemType)
-        if self.manager.get_main().parent().multi_region_enabled:
+        main = self.manager.get_main()
+        if main.parent().multi_region_enabled or not has_non_beam_spot_shapes(main.get_plot()):
             self.do_activate(checked)
-        elif len(current_shape_items) > 0:
+        else:
             self.deactivate()
-        elif len(current_shape_items) == 0:
-            self.do_activate(checked)
 
     def do_activate(self, checked=True):
         """

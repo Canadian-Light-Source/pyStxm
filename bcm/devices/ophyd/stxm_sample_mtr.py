@@ -591,7 +591,7 @@ class sample_abstract_motor(MotorQt):
 
         else:
             # fine move
-            print("move_to_position 2 [%s] turning power on" % self._fine_mtr.name)
+            # print("move_to_position 2 [%s] turning power on" % self._fine_mtr.name)
             self._fine_mtr.servo_power.put(1)
             if not skip_fine_mv:
                 self._fine_mtr.move(pos, wait=True)

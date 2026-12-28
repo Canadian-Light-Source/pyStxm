@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>445</width>
-    <height>650</height>
+    <width>611</width>
+    <height>827</height>
    </rect>
   </property>
   <property name="focusPolicy">
@@ -243,7 +243,7 @@
               <string>Select Horizontal Line</string>
              </property>
              <property name="checkable">
-              <bool>false</bool>
+              <bool>true</bool>
              </property>
             </widget>
            </item>
@@ -253,7 +253,7 @@
               <string>Select Arbitrary Line</string>
              </property>
              <property name="checkable">
-              <bool>false</bool>
+              <bool>true</bool>
              </property>
             </widget>
            </item>

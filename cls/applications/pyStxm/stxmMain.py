@@ -1680,6 +1680,10 @@ class pySTXMWindow(QtWidgets.QMainWindow):
             scans[idx].call_main_func.connect(self.scan_plugin_func_call)
             scans[idx].test_scan.connect(self.on_test_scan)
             scans[idx].update_plot_strs.connect(self.on_update_plot_strs)
+            if hasattr(scans[idx], "horizSelBtn") and hasattr(scans[idx], "arbSelBtn"):
+                self.lineByLineImageDataWidget.line_selection_finished.connect(
+                    scans[idx].on_focus_line_selection_finished
+                )
 
             self.scan_tbox_widgets.append(scans[idx])
             pages += 1
@@ -2360,13 +2364,13 @@ class pySTXMWindow(QtWidgets.QMainWindow):
         """
         The button on usually a focus scan panel that selects a horizontal line
         """
-        self.lineByLineImageDataWidget.activate_horiz_line_sel_tool(True)
+        self.lineByLineImageDataWidget.activate_horiz_line_sel_tool(chkd)
 
     def activate_arbitrary_line_sel_tool(self, chkd):
         """
         The button on usually a focus scan panel that selects a horizontal line
         """
-        self.lineByLineImageDataWidget.activate_arbitrary_line_sel_tool(True)
+        self.lineByLineImageDataWidget.activate_arbitrary_line_sel_tool(chkd)
 
     def activate_point_sel_tool(self, chkd):
         """

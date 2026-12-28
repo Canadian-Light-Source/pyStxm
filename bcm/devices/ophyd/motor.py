@@ -113,6 +113,10 @@ class MotorQt(EpicsMotor, QObject):
     raw_val = Cpt(EpicsSignal, ".RVAL", kind="omitted")
     foff = Cpt(EpicsSignal, ".FOFF", kind="omitted")
 
+    tweak_val = Cpt(EpicsSignal, ".TWV", kind="omitted")
+    tweak_rev = Cpt(EpicsSignal, ".TWR", kind="omitted")
+    tweak_for = Cpt(EpicsSignal, ".TWF", kind="omitted")
+
     _emit_move = pyqtSignal(float, bool) # a signal to call move from a sig handler in a thread safe way
 
     # the following is here for compatability with e712_sample_motor
@@ -212,6 +216,12 @@ class MotorQt(EpicsMotor, QObject):
         self.add_callback('user_readback', self._on_pv_changed)
 
         self._emit_move.connect(self.move)
+
+    def get_jog_increment(self):
+        return self.tweak_val.get()
+
+    def set_jog_increment(self, increment):
+        return self.tweak_val.put(increment)
 
     def call_emit_move(self, position, wait=True, kwargs={}):
         """
@@ -572,8 +582,18 @@ class MotorQt(EpicsMotor, QObject):
         ll_name, hl_name = 'low_limit_val', 'high_limit_val'
         return (val <= self.get(hl_name) and val >= self.get(ll_name))
 
-    # def move(self, position=None, relative=False, wait=False, timeout=300.0,
-    #
+    def jog_forward(self):
+        """
+        jog the motor by the specified amount
+        """
+        self.tweak_for.put(1)
+
+    def jog_back(self):
+        """
+        jog the motor by the specified amount
+        """
+        self.tweak_rev.put(1)
+
     def confirm_stopped(self):
         t = 0
         done = False

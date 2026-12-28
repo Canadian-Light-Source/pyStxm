@@ -46,25 +46,12 @@ class StxmControlBeamTool(SelectPointTool):
         self.action.setCheckable(True)
         self.action.setChecked(False)
         self._my_checked_state = False
+        self.action.toggled.connect(self.on_action_toggled)
         # self.SIG_TOOL_JOB_FINISHED.connect(self.on_job_finished)
         # self.SIG_VALIDATE_TOOL.connect(self.on_validate_tool)
 
     def set_enabled(self, en):
         self.action.setEnabled(en)
-
-    def activate_command(self, plot, checked):
-        """Activate tool"""
-        # self.changed.emit(checked)
-        pass
-
-    def interactive_triggered(self, action):
-        """override this function otherwise
-        the activate() gets called twice per click"""
-        # if action is self.action:
-        #     self.activate()
-        # else:
-        #     self.deactivate()
-        pass
 
     def activate(self):
         """Activate tool"""
@@ -84,12 +71,21 @@ class StxmControlBeamTool(SelectPointTool):
 
     def deactivate(self):
         """Deactivate tool"""
-        self.action.setChecked(False)
-        # self.show_title.emit(False, self)
+        if self.action.isChecked():
+            self.action.setChecked(False)
+        else:
+            self.on_action_toggled(False)
+        if self.manager.get_active_tool() is self:
+            self.manager.activate_default_tool()
+
+    def on_action_toggled(self, checked):
+        if checked:
+            return
         if self.marker is not None:
             self.marker.setVisible(False)
-        # let the parent know that we are
-        self.manager.activate_default_tool()
+            plot = self.marker.plot()
+            if plot is not None:
+                plot.replot()
         self._my_checked_state = False
 
     def move(self, filter, event):

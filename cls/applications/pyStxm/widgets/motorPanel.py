@@ -5,7 +5,7 @@ Created on 2014-07-15
 """
 import sys
 import os
-import time
+import math
 from functools import partial
 
 from PyQt5 import QtCore, QtGui, uic, QtWidgets
@@ -70,6 +70,34 @@ _logger = get_module_logger(__name__)
 
 MTR_FEEDBACK_FORMAT = "%6.3f"
 
+
+class JogIncrementPopup(QtWidgets.QDialog):
+    def __init__(self, mtr, parent=None):
+        super().__init__(parent, QtCore.Qt.Popup)
+        self.mtr = mtr
+        self.setWindowTitle("Jog increment")
+
+        self.increment_fld = QtWidgets.QLineEdit(str(mtr.get_jog_increment()), self)
+        validator = QtGui.QDoubleValidator(
+            0.0, sys.float_info.max, 323, self.increment_fld
+        )
+        validator.setNotation(QtGui.QDoubleValidator.StandardNotation)
+        validator.setLocale(QtCore.QLocale.c())
+        self.increment_fld.setValidator(validator)
+
+        layout = QtWidgets.QFormLayout(self)
+        layout.addRow("Incr/Decr:", self.increment_fld)
+        self.increment_fld.returnPressed.connect(self.close)
+        self.increment_fld.setFocus()
+        self.increment_fld.selectAll()
+
+    def hideEvent(self, event):
+        if self.increment_fld.hasAcceptableInput():
+            self.mtr.set_jog_increment(float(self.increment_fld.text()))
+        self.deleteLater()
+        super().hideEvent(event)
+
+
 class PositionersPanel(QtWidgets.QWidget):
     """
     This is a widget that takes from the arg 'positioner_set' the positioners to filter from the
@@ -111,6 +139,7 @@ class PositionersPanel(QtWidgets.QWidget):
         self.fbk_enabled = False
         self.mtr = None
         self.mtrlib = None
+        self._jog_buttons = set()
 
         self.qssheet = get_style()
 
@@ -202,18 +231,32 @@ class PositionersPanel(QtWidgets.QWidget):
         :param event:
         :return:
         """
-        if event.type() == (QtCore.QEvent.ToolTip or QtCore.QEvent.FocusIn):
+        if (
+            object in self._jog_buttons
+            and event.type() == QtCore.QEvent.MouseButtonPress
+            and event.button() == QtCore.Qt.RightButton
+        ):
+            self._jog_increment_dialog = JogIncrementPopup(
+                object.mtr_info[3], self
+            )
+            self._jog_increment_dialog.move(event.globalPos())
+            self._jog_increment_dialog.show()
+            return True
+
+        if event.type() in (QtCore.QEvent.ToolTip, QtCore.QEvent.FocusIn):
             (dev, dev_ui, widg, mtr) = object.mtr_info
             llm = mtr.get_low_limit()
             hlm = mtr.get_high_limit()
             if (hlm is not None) and (llm is not None):
                 ma_str = "move absolute between %.3f and %.3f" % (llm, hlm)
-                object.dpo._min = llm
-                object.dpo._max = hlm
+                if hasattr(object, "dpo"):
+                    object.dpo._min = llm
+                    object.dpo._max = hlm
             else:
                 # this will need to be handled correctly in the future, for now leave myself a message
                 ma_str = "pv wasnt connected yet"
-            object.setToolTip(ma_str)
+            if hasattr(object, "setToolTip"):
+                object.setToolTip(ma_str)
 
         return QtWidgets.QWidget.eventFilter(self, object, event)
 
@@ -230,6 +273,18 @@ class PositionersPanel(QtWidgets.QWidget):
 
         self.setStyleSheet(self.qssheet)
 
+    def on_jog_minus(self, mtr, checked=False):
+        """
+        jog the motor backwards by the absolute value of the motor's jog increment
+        """
+        mtr.jog_back()
+
+    def on_jog_plus(self, mtr, checked=False):
+        """
+        jog the motor forwards by the absolute value of the motor's jog increment
+        """
+        mtr.jog_forward()
+
     def connect_motor_widgets(self, name, mtr_ui, widg, mtr, row):
         #skip_moving_sts_lst = ['PSMTR']
         _logger.debug("connect_motor_widgets[%s]" % name)
@@ -237,6 +292,13 @@ class PositionersPanel(QtWidgets.QWidget):
         pv_name = mtr.get_name()
         mtr_ui.stopBtn.clicked.connect(self.stop)
         mtr_ui.detailsBtn.clicked.connect(self.on_details)
+        mtr_ui.jogMinusBtn.clicked.connect(partial(self.on_jog_minus, mtr))
+        mtr_ui.jogPlusBtn.clicked.connect(partial(self.on_jog_plus, mtr))
+        mtr_ui.jogMinusBtn.mtr_info = (name, mtr_ui, widg, mtr)
+        mtr_ui.jogPlusBtn.mtr_info = (name, mtr_ui, widg, mtr)
+        self._jog_buttons.update((mtr_ui.jogMinusBtn, mtr_ui.jogPlusBtn))
+        mtr_ui.jogMinusBtn.installEventFilter(self)
+        mtr_ui.jogPlusBtn.installEventFilter(self)
         mtr_ui.setPosFld.returnPressed.connect(self.on_return_pressed)
         # mtr_ui.mtrNameFld.setText(desc)
         name = name.replace('DNM_', '').replace('_', ' ')
@@ -292,11 +354,14 @@ class PositionersPanel(QtWidgets.QWidget):
 
         self.grid_layout.addWidget(mtr_ui.mtrNameFld, row, 0)
         self.grid_layout.addWidget(mtr_ui.setPosFld, row, 1)
-        self.grid_layout.addWidget(mtr_ui.posFbkLbl, row, 2)
-        self.grid_layout.addLayout(led_vbox, row, 3)
-        self.grid_layout.addWidget(mtr_ui.unitsLbl, row, 4)
-        self.grid_layout.addWidget(mtr_ui.stopBtn, row, 5)
-        self.grid_layout.addWidget(mtr_ui.detailsBtn, row, 6)
+        self.grid_layout.addWidget(mtr_ui.jogMinusBtn, row, 2)
+        self.grid_layout.addWidget(mtr_ui.posFbkLbl, row, 3)
+        self.grid_layout.addWidget(mtr_ui.jogPlusBtn, row, 4)
+        self.grid_layout.addLayout(led_vbox, row, 5)
+        self.grid_layout.addWidget(mtr_ui.unitsLbl, row, 6)
+        self.grid_layout.addWidget(mtr_ui.stopBtn, row, 7)
+        self.grid_layout.addWidget(mtr_ui.detailsBtn, row, 8)
+
         # _logger.debug('Done[%s] \n\n' % name)
 
     def connect_combobox_widgets(self, name, mtr_ui, widg, mtr, row):
@@ -361,11 +426,18 @@ class PositionersPanel(QtWidgets.QWidget):
 
         self.grid_layout.addWidget(mtr_ui.mtrNameFld, row, 0)
         self.grid_layout.addWidget(mtr_ui.spComboBox, row, 1)
-        self.grid_layout.addWidget(mtr_ui.posFbkLbl, row, 2)
-        self.grid_layout.addLayout(led_vbox, row, 3)
-        self.grid_layout.addWidget(mtr_ui.unitsLbl, row, 4)
-        self.grid_layout.addWidget(mtr_ui.stopBtn, row, 5)
-        self.grid_layout.addWidget(mtr_ui.detailsBtn, row, 6)
+        self.grid_layout.addWidget(mtr_ui.jogMinusBtn, row, 2)
+        self.grid_layout.addWidget(mtr_ui.posFbkLbl, row, 3)
+        self.grid_layout.addWidget(mtr_ui.jogPlusBtn, row, 4)
+        self.grid_layout.addLayout(led_vbox, row, 5)
+        self.grid_layout.addWidget(mtr_ui.unitsLbl, row, 6)
+        self.grid_layout.addWidget(mtr_ui.stopBtn, row, 7)
+        self.grid_layout.addWidget(mtr_ui.detailsBtn, row, 8)
+
+        #disable jog buttons for combobox positioners
+        mtr_ui.jogPlusBtn.setEnabled(False)
+        mtr_ui.jogMinusBtn.setEnabled(False)
+
         # _logger.debug('Done[%s] \n\n' % name)
 
     def update_combobox_selection(self, mtr):

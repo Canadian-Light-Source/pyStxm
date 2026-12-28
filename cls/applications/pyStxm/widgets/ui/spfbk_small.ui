@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>526</width>
+    <width>527</width>
     <height>37</height>
    </rect>
   </property>
@@ -148,7 +148,7 @@
         </property>
         <property name="minimumSize">
          <size>
-          <width>120</width>
+          <width>110</width>
           <height>0</height>
          </size>
         </property>
@@ -177,10 +177,37 @@
        </widget>
       </item>
       <item>
+       <widget class="QPushButton" name="jogMinusBtn">
+        <property name="minimumSize">
+         <size>
+          <width>25</width>
+          <height>0</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>25</width>
+          <height>25</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>8</pointsize>
+         </font>
+        </property>
+        <property name="toolTip">
+         <string>Jog backward</string>
+        </property>
+        <property name="text">
+         <string>-</string>
+        </property>
+       </widget>
+      </item>
+      <item>
        <widget class="QLabel" name="posFbkLbl">
         <property name="minimumSize">
          <size>
-          <width>120</width>
+          <width>110</width>
           <height>0</height>
          </size>
         </property>
@@ -663,6 +690,33 @@
        </widget>
       </item>
       <item>
+       <widget class="QPushButton" name="jogPlusBtn">
+        <property name="minimumSize">
+         <size>
+          <width>25</width>
+          <height>0</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>25</width>
+          <height>25</height>
+         </size>
+        </property>
+        <property name="font">
+         <font>
+          <pointsize>8</pointsize>
+         </font>
+        </property>
+        <property name="toolTip">
+         <string>Jog forward</string>
+        </property>
+        <property name="text">
+         <string>+</string>
+        </property>
+       </widget>
+      </item>
+      <item>
        <widget class="QLabel" name="unitsLbl">
         <property name="minimumSize">
          <size>
@@ -672,7 +726,7 @@
         </property>
         <property name="font">
          <font>
-          <pointsize>8</pointsize>
+          <pointsize>7</pointsize>
           <weight>75</weight>
           <bold>true</bold>
          </font>
@@ -706,7 +760,7 @@
         </property>
         <property name="icon">
          <iconset>
-          <normaloff>../../../../icons/stop.png</normaloff>../../../../icons/stop.png</iconset>
+          <normaloff>../../../../../../../132/pyStxm/cls/icons/stop.png</normaloff>../../../../../../../132/pyStxm/cls/icons/stop.png</iconset>
         </property>
         <property name="autoRepeatInterval">
          <number>101</number>
@@ -732,7 +786,7 @@
         </property>
         <property name="icon">
          <iconset>
-          <normaloff>../../../../icons/details.png</normaloff>../../../../icons/details.png</iconset>
+          <normaloff>../../../../../../../132/pyStxm/cls/icons/details.png</normaloff>../../../../../../../132/pyStxm/cls/icons/details.png</iconset>
         </property>
         <property name="checkable">
          <bool>false</bool>
